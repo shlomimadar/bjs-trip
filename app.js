@@ -264,3 +264,24 @@ window.bjsImport = async (items, info) => {
   let n = 0; for (let i = 0; i < ops.length; i += 100) n += await rpc("list_apply", { p_key: key, p_ops: ops.slice(i, i + 100) });
   await sync(); return n;
 };
+
+/* Catalog refresh from BJ's purchase history. Rows: {img, name, times, price, perlb?, off, unavail?, dept?}.
+   Known products (matched by BJ's photo number) get fresh price, count and coupon tag; unknown ones are added. */
+window.bjsKnown = () => [...catalog.values()].map(c => String(c.img || "").split("__")[0]).filter(Boolean);
+window.bjsSync = async (rows, asOf) => {
+  const byImg = new Map([...catalog.entries()].filter(([, c]) => c.img).map(([id, c]) => [String(c.img).split("__")[0], id]));
+  const items = [], added = [];
+  for (const r of rows || []) {
+    const img = String((r && r.img) || ""), k = img.split("__")[0];
+    if (!/^[0-9]{3,12}$/.test(k)) continue;
+    const fresh = { price: num(r.price), times: num(r.times), off: String(r.off || ""), unavail: !!r.unavail };
+    if (r.perlb) fresh.perlb = num(r.perlb);
+    const id = byImg.get(k);
+    if (id) { items.push({ id, ...fresh }); continue; }
+    const full = String(r.name || "Item").trim(), cut = full.lastIndexOf(", ");
+    items.push({ id: "b" + k, name: cut > 0 ? full.slice(0, cut) : full, size: cut > 0 ? full.slice(cut + 2) : "", dept: DEPTS.includes(r.dept) ? r.dept : "Other", img, ...fresh });
+    added.push(full);
+  }
+  const written = await window.bjsImport(items, { couponNote: "Prices and coupon tags were read from your BJ\u2019s account on " + String(asOf || "") + " and can change.", catalogAsOf: String(asOf || "") });
+  return { written, added };
+};
