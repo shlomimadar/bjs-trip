@@ -227,8 +227,26 @@ function chooseMatch(item, m) {
   if (t) { ops.push({ op: "del", kind: "trip", id: item.id }); if (!trip.has(nid)) ops.push({ op: "set", kind: "trip", id: nid, data: { ...data, qty: num(t.qty) || 1, done: !!t.done, t: Date.now() } }); }
   ops.push({ op: "del", kind: "catalog", id: item.id }); queue(ops);
 }
+let hook = { connected: null }, hookMsg = "";
+async function loadHook() { try { hook = await rpc("list_hook_status", { p_key: key }); } catch (e) { hook = { connected: null }; } renderLookups(); }
+async function askLookup() { try { const r = await rpc("list_lookup_now", { p_key: key }); hookMsg = r === "fired" ? "Claude has been asked. Matches usually appear within a few minutes." : r === "recent" ? "Claude was asked a moment ago. Give it a few minutes." : "Instant lookup is not connected yet."; } catch (e) { hookMsg = "Could not reach the list service. Try again."; } renderLookups(); }
+async function connectHook(token) {
+  token = String(token || "").trim(); if (token.length < 20) { hookMsg = "That does not look like a full token."; renderLookups(); return; }
+  try { await rpc("list_set_hook", { p_key: key, p_token: token }); hookMsg = "Connected."; await loadHook(); if (typedItems().some(i => i.lookup !== "ready" && i.lookup !== "none")) await askLookup(); }
+  catch (e) { hookMsg = "The token was not accepted. Copy it again from the task settings."; renderLookups(); }
+}
+function setupCard() {
+  const card = el("div", "card look"); card.append(el("div", "lookTitle", "Connect instant BJ\u2019s lookups"));
+  card.append(el("p", "muted", "One-time step. Paste the token for the Claude task \u201cBJ\u2019s typed item lookup\u201d. After that, every item you type asks Claude to find matches at BJ\u2019s."));
+  const inp = el("input", "tokenInput"); inp.type = "password"; inp.id = "hookToken"; inp.placeholder = "Paste token here"; inp.autocomplete = "off"; inp.setAttribute("autocapitalize", "off"); inp.spellcheck = false;
+  const b = el("button", "cta wide", "Connect"); b.type = "button"; b.onclick = () => connectHook(inp.value);
+  card.append(inp, b); if (hookMsg) card.append(el("p", "muted", hookMsg)); return card;
+}
 function renderLookups() {
-  const box = $("lookups"); box.textContent = ""; const items = typedItems(); box.hidden = !items.length;
+  const box = $("lookups"); const keepToken = ($("hookToken") || {}).value || ""; const hadFocus = document.activeElement && document.activeElement.id === "hookToken";
+  box.textContent = ""; const items = typedItems(); const needSetup = hook.connected === false;
+  box.hidden = !items.length && !needSetup;
+  if (needSetup) { box.append(setupCard()); const i = $("hookToken"); if (i && keepToken) i.value = keepToken; if (i && hadFocus) i.focus(); }
   items.forEach(item => {
     const card = el("div", "card look"); card.append(el("div", "lookTitle", "BJ\u2019s matches for \u201c" + item.name + "\u201d"));
     const list = Array.isArray(item.sugg) ? item.sugg.filter(m => m && IMG_RE.test(String(m.img))) : [];
@@ -243,7 +261,10 @@ function renderLookups() {
       });
       card.append(stack);
     } else if (item.lookup === "none") card.append(el("p", "muted", "No close match was found at BJ\u2019s."));
-    else card.append(el("p", "muted", "Waiting for BJ\u2019s matches. They are added on Thursday and Saturday mornings. The item is on your list as typed in the meantime."));
+    else {
+      card.append(el("p", "muted", hook.connected ? "Claude has been asked to find this at BJ\u2019s. Matches usually appear within a few minutes while your computer is on. The item stays on your list as typed until then." : "Waiting for BJ\u2019s matches. Until instant lookups are connected they are added on Thursday and Saturday mornings."));
+      if (hook.connected) { const again = el("button", "ghost wide", "Ask again"); again.type = "button"; again.onclick = askLookup; card.append(again); if (hookMsg) card.append(el("p", "muted", hookMsg)); }
+    }
     const keep = el("button", "ghost wide", "Keep it as typed"); keep.type = "button"; keep.onclick = () => queue([{ op: "patch", kind: "catalog", id: item.id, data: { lookup: "kept", sugg: [] } }]);
     card.append(keep); box.append(card);
   });
@@ -284,7 +305,7 @@ $("fAll").onclick = () => clearTrip(false);
 
 /* ---- start ---- */
 if (key && db) {
-  rebuild(); sync();
+  rebuild(); sync(); loadHook();
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
@@ -334,7 +355,7 @@ window.bjsSuggest = async (id, list) => {
 
 /* Self-update: the host and the phone can hold on to an old copy of the app. Compare with the published version
    whenever the app is opened or brought back to the front, and load the new copy when there is one. */
-const APP_VERSION = 9;
+const APP_VERSION = 10;
 let lastVersionCheck = 0;
 async function checkVersion() {
   if (!navigator.onLine || Date.now() - lastVersionCheck < 60000) return; lastVersionCheck = Date.now();
