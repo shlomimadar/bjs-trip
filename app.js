@@ -244,7 +244,7 @@ function setupCard() {
 }
 function renderLookups() {
   const box = $("lookups"); const keepToken = ($("hookToken") || {}).value || ""; const hadFocus = document.activeElement && document.activeElement.id === "hookToken";
-  box.textContent = ""; const items = typedItems(); const needSetup = hook.connected === false;
+  box.textContent = ""; const items = typedItems(); const needSetup = false; // the token-based trigger is not offered for this kind of task
   box.hidden = !items.length && !needSetup;
   if (needSetup) { box.append(setupCard()); const i = $("hookToken"); if (i && keepToken) i.value = keepToken; if (i && hadFocus) i.focus(); }
   items.forEach(item => {
@@ -262,7 +262,7 @@ function renderLookups() {
       card.append(stack);
     } else if (item.lookup === "none") card.append(el("p", "muted", "No close match was found at BJ\u2019s."));
     else {
-      card.append(el("p", "muted", hook.connected ? "Claude has been asked to find this at BJ\u2019s. Matches usually appear within a few minutes while your computer is on. The item stays on your list as typed until then." : "Waiting for BJ\u2019s matches. Until instant lookups are connected they are added on Thursday and Saturday mornings."));
+      card.append(el("p", "muted", hook.connected ? "Claude has been asked to find this at BJ\u2019s. Matches usually appear within a few minutes while your computer is on. The item stays on your list as typed until then." : "Waiting for BJ\u2019s matches. The item stays on your list as typed. For matches right away, open Claude, go to Scheduled, open \u201cBJ\u2019s typed item lookup\u201d and tap Run now."));
       if (hook.connected) { const again = el("button", "ghost wide", "Ask again"); again.type = "button"; again.onclick = askLookup; card.append(again); if (hookMsg) card.append(el("p", "muted", hookMsg)); }
     }
     const keep = el("button", "ghost wide", "Keep it as typed"); keep.type = "button"; keep.onclick = () => queue([{ op: "patch", kind: "catalog", id: item.id, data: { lookup: "kept", sugg: [] } }]);
@@ -355,7 +355,7 @@ window.bjsSuggest = async (id, list) => {
 
 /* Self-update: the host and the phone can hold on to an old copy of the app. Compare with the published version
    whenever the app is opened or brought back to the front, and load the new copy when there is one. */
-const APP_VERSION = 10;
+const APP_VERSION = 11;
 let lastVersionCheck = 0;
 async function checkVersion() {
   if (!navigator.onLine || Date.now() - lastVersionCheck < 60000) return; lastVersionCheck = Date.now();
