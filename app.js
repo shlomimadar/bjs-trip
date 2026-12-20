@@ -144,6 +144,7 @@ function renderCatalog() {
     const qty = trip.has(r.id) ? num(trip.get(r.id).qty) : 0;
     const card = el("article", "prod" + (qty ? " sel" : ""));
     card.append(picture(el("div", "pic"), r));
+    const more = el("button", "moreBtn", "\u22ef"); more.type = "button"; more.setAttribute("aria-label", "Options for " + r.name); more.onclick = () => openItem(r); card.append(more);
     if (r.off) { card.classList.add("deal"); card.append(el("span", "badge", "Coupon " + r.off)); }
     if (r.unavail) card.append(el("span", "badge na", "Check stock"));
     card.append(el("div", "name", r.name));
@@ -215,6 +216,19 @@ function renderSummary() {
   else { $("heroBig").textContent = money(save) + " possible"; $("heroSub").textContent = withOff.length + (withOff.length === 1 ? " coupon matches" : " coupons match") + ", all clipped"; }
   const cta = $("cta"); cta.textContent = ui.view === "store" ? "Finish trip" : "Start shopping"; cta.disabled = !items.length;
 }
+/* ---- item options sheet ---- */
+let sheetItem = null;
+function removeItem(id) { const ops = [{ op: "del", kind: "catalog", id }]; if (trip.has(id)) ops.push({ op: "del", kind: "trip", id }); queue(ops); }
+function openItem(r) {
+  sheetItem = r; $("iName").textContent = r.name;
+  const bits = []; if (r.size) bits.push(r.size); if (num(r.price)) bits.push(money(r.price)); if (trip.has(r.id)) bits.push("on this trip");
+  $("iMeta").textContent = bits.join(" \u00b7 "); $("iTrip").hidden = !trip.has(r.id); $("itemDlg").showModal();
+}
+$("iCancel").onclick = () => $("itemDlg").close();
+$("iTrip").onclick = () => { if (sheetItem) setQty(sheetItem.id, 0); $("itemDlg").close(); };
+$("iRemove").onclick = () => { if (sheetItem) removeItem(sheetItem.id); $("itemDlg").close(); };
+const lookOpen = new Set();
+
 /* ---- typed items waiting for a match from BJ's ---- */
 const IMG_RE = /^[0-9]{3,12}(__[A-Za-z0-9]+)?$/;
 function typedItems() { return [...catalog.entries()].filter(([, c]) => c.custom && !c.img && c.lookup !== "kept").map(([id, c]) => ({ id, ...c })); }
@@ -248,11 +262,14 @@ function renderLookups() {
   box.hidden = !items.length && !needSetup;
   if (needSetup) { box.append(setupCard()); const i = $("hookToken"); if (i && keepToken) i.value = keepToken; if (i && hadFocus) i.focus(); }
   items.forEach(item => {
-    const card = el("div", "card look"); card.append(el("div", "lookTitle", "BJ\u2019s matches for \u201c" + item.name + "\u201d"));
+    const card = el("div", "card look");
+    const head = el("div", "lookHead"); head.append(el("div", "lookTitle", "\u201c" + item.name + "\u201d"));
+    const rm = el("button", "linkBtn danger", "Remove item"); rm.type = "button"; rm.onclick = () => removeItem(item.id); head.append(rm); card.append(head);
     const list = Array.isArray(item.sugg) ? item.sugg.filter(m => m && IMG_RE.test(String(m.img))) : [];
     if (item.lookup === "ready" && list.length) {
-      const stack = el("div", "stack");
-      list.slice(0, 6).forEach(m => {
+      card.append(el("p", "muted", "Pick the BJ\u2019s product you mean, or keep it as you typed it."));
+      const stack = el("div", "stack"); const open = lookOpen.has(item.id);
+      list.slice(0, open ? 6 : 3).forEach(m => {
         const row = el("div", "line"); row.append(picture(el("span", "thumb"), m));
         const t = el("span", "txt"); t.append(el("div", "name", String(m.name || "")));
         const bits = []; if (m.size) bits.push(String(m.size)); if (num(m.price)) bits.push(money(m.price));
@@ -260,12 +277,10 @@ function renderLookups() {
         const b = el("button", "mini", "Choose"); b.type = "button"; b.onclick = () => chooseMatch(item, m); row.append(t, b); stack.append(row);
       });
       card.append(stack);
+      if (list.length > 3) { const tg = el("button", "linkBtn", open ? "Show fewer" : "Show " + (Math.min(6, list.length) - 3) + " more"); tg.type = "button"; tg.onclick = () => { if (open) lookOpen.delete(item.id); else lookOpen.add(item.id); renderLookups(); }; card.append(tg); }
     } else if (item.lookup === "none") card.append(el("p", "muted", "No close match was found at BJ\u2019s."));
-    else {
-      card.append(el("p", "muted", hook.connected ? "Claude has been asked to find this at BJ\u2019s. Matches usually appear within a few minutes while your computer is on. The item stays on your list as typed until then." : "Nothing to do. This item is on your list as typed, and BJ\u2019s matches are added automatically on Thursday and Saturday mornings."));
-      if (hook.connected) { const again = el("button", "ghost wide", "Ask again"); again.type = "button"; again.onclick = askLookup; card.append(again); if (hookMsg) card.append(el("p", "muted", hookMsg)); }
-    }
-    const keep = el("button", "ghost wide", "Keep it as typed"); keep.type = "button"; keep.onclick = () => queue([{ op: "patch", kind: "catalog", id: item.id, data: { lookup: "kept", sugg: [] } }]);
+    else card.append(el("p", "muted", "Nothing to do. This item is on your list as typed, and BJ\u2019s matches are added automatically on Thursday and Saturday mornings."));
+    const keep = el("button", "ghost wide", "Keep as typed and hide this"); keep.type = "button"; keep.onclick = () => queue([{ op: "patch", kind: "catalog", id: item.id, data: { lookup: "kept", sugg: [] } }]);
     card.append(keep); box.append(card);
   });
 }
@@ -355,7 +370,7 @@ window.bjsSuggest = async (id, list) => {
 
 /* Self-update: the host and the phone can hold on to an old copy of the app. Compare with the published version
    whenever the app is opened or brought back to the front, and load the new copy when there is one. */
-const APP_VERSION = 12;
+const APP_VERSION = 13;
 let lastVersionCheck = 0;
 async function checkVersion() {
   if (!navigator.onLine || Date.now() - lastVersionCheck < 60000) return; lastVersionCheck = Date.now();

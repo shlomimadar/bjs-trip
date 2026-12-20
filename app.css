@@ -116,3 +116,10 @@ dialog h3{font-size:22px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
 .card.look .line{border-radius:14px}
 .card.look .meta .off{color:#8a5a00}
 .tokenInput{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;margin-top:4px}
+.moreBtn{position:absolute;top:14px;right:14px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.92);font-size:18px;font-weight:700;line-height:1;color:var(--muted);display:grid;place-items:center;z-index:1}
+.prod.deal .moreBtn{top:44px}
+.badge.na{right:56px}
+.lookHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:4px}
+.lookHead .lookTitle{margin:0}
+.linkBtn{border:0;background:none;color:var(--green);font-weight:700;padding:8px 2px;font-size:15px}
+.linkBtn.danger{color:var(--warn)}

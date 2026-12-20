@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css?v=12">
+<link rel="stylesheet" href="app.css?v=13">
 </head>
 <body>
 <div id="app" hidden>
@@ -114,6 +114,14 @@
   </form>
 </dialog>
 
+<dialog id="itemDlg" class="sheet">
+  <h3 id="iName"></h3>
+  <p class="muted" id="iMeta"></p>
+  <button class="ghost wide" type="button" id="iTrip">Take off this trip</button>
+  <button class="ghost wide danger" type="button" id="iRemove">Remove from my catalog</button>
+  <button class="ghost wide" type="button" id="iCancel">Cancel</button>
+</dialog>
+
 <dialog id="finDlg" class="sheet">
   <h3>Finish this trip?</h3>
   <p class="muted">This changes the list on both phones.</p>
@@ -122,6 +130,6 @@
   <button class="ghost wide" type="button" id="fCancel">Cancel</button>
 </dialog>
 
-<script type="module" src="app.js?v=12"></script>
+<script type="module" src="app.js?v=13"></script>
 </body>
 </html>
