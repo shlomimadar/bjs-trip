@@ -107,3 +107,6 @@ dialog h3{font-size:22px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
 .gateCard p{color:var(--muted)}
 #gateForm{display:flex;flex-direction:column;gap:10px}
 #gateForm input{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font-size:16px;text-align:center}
+.mini{flex:none;border:0;background:var(--green);color:#fff;font-weight:700;border-radius:12px;padding:10px 16px;min-height:42px}
+.mini.ghostMini{background:var(--bg);color:var(--muted);border:1px solid var(--line);font-weight:600}
+.line .meta .off{font-weight:700}

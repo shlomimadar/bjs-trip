@@ -158,7 +158,11 @@ function renderCatalog() {
 /* ---- coupons ---- */
 function couponLine(r, onTrip) {
   const row = el("div", "line"); row.append(picture(el("span", "thumb"), r));
-  const t = el("span", "txt"); t.append(el("div", "name", r.name), el("div", "meta", onTrip ? "On this trip" : (r.size || ""))); row.append(t, el("span", "off", r.off)); return row;
+  const t = el("span", "txt"); t.append(el("div", "name", r.name));
+  const m = el("div", "meta"); m.append(el("span", "off", r.off), (onTrip ? " \u00b7 on this trip \u00d7" + num(r.qty) : (r.size ? " \u00b7 " + r.size : ""))); t.append(m); row.append(t);
+  if (onTrip) { const x = el("button", "mini ghostMini", "Remove"); x.type = "button"; x.onclick = () => setQty(r.id, 0); row.append(x); }
+  else { const a = el("button", "mini", "Add"); a.type = "button"; a.setAttribute("aria-label", "Add " + r.name + " to this trip"); a.onclick = () => setQty(r.id, 1); row.append(a); }
+  return row;
 }
 function renderCoupons() {
   const info = $("couponInfo"); info.textContent = "";
