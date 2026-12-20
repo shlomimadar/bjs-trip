@@ -150,7 +150,7 @@ function renderCatalog() {
     const bits = []; if (r.size) bits.push(r.size); if (num(r.times)) bits.push("bought " + r.times + "\u00d7");
     card.append(el("div", "meta", bits.join(" \u00b7 ")));
     card.append(el("div", "spacer"));
-    if (num(r.price)) { const pr = el("div", "price", money(r.price) + (r.perlb ? "  (" + money(r.perlb) + "/lb)" : "")); if (r.off && offValue(r.off) && !r.perlb) pr.append(el("span", "after", " " + money(Math.max(0, num(r.price) - offValue(r.off))) + " after coupon")); card.append(pr); }
+    if (num(r.price)) { const pr = el("div", "price", money(r.price) + (r.perlb ? "  (" + money(r.perlb) + "/lb)" : "")); if (r.off && offValue(r.off) && !r.perlb && !/buy/i.test(r.off)) pr.append(el("span", "after", " " + money(Math.max(0, num(r.price) - offValue(r.off))) + " after coupon")); card.append(pr); }
     card.append(stepper(r.id, qty)); box.append(card);
   });
 }
@@ -285,3 +285,6 @@ window.bjsSync = async (rows, asOf) => {
   const written = await window.bjsImport(items, { couponNote: "Prices and coupon tags were read from your BJ\u2019s account on " + String(asOf || "") + " and can change.", catalogAsOf: String(asOf || "") });
   return { written, added };
 };
+
+/* Read-only view of the catalog for the refresh task: id, name, size and current coupon tag. */
+window.bjsCatalog = () => [...catalog.entries()].map(([id, c]) => ({ id, name: c.name, size: c.size || "", off: c.off || "" }));
