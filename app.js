@@ -11,7 +11,7 @@ const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { ret
 
 /* ---- family code: a long private key in the link decides which list this is ---- */
 const KEY_RE = /^[A-Za-z0-9_-]{20,64}$/;
-let key = new URLSearchParams(location.search).get("k") || store.get("bjs.key") || "";
+let key = new URLSearchParams(location.hash.slice(1)).get("k") || new URLSearchParams(location.search).get("k") || store.get("bjs.key") || "";
 if (!KEY_RE.test(key)) key = "";
 if (key) store.set("bjs.key", key);
 
@@ -19,7 +19,7 @@ $("gateForm").addEventListener("submit", e => {
   e.preventDefault();
   const v = $("gateKey").value.trim();
   if (!KEY_RE.test(v)) { $("gateMsg").textContent = "That code does not look right. It is a long string of letters and numbers."; return; }
-  location.search = "?k=" + encodeURIComponent(v);
+  location.hash = "k=" + encodeURIComponent(v); location.reload();
 });
 
 let catalog = new Map(), trip = new Map(), meta = {}, live = { c: false, t: false };
