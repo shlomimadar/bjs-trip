@@ -215,7 +215,40 @@ function renderSummary() {
   else { $("heroBig").textContent = money(save) + " possible"; $("heroSub").textContent = withOff.length + (withOff.length === 1 ? " coupon matches" : " coupons match") + ", all clipped"; }
   const cta = $("cta"); cta.textContent = ui.view === "store" ? "Finish trip" : "Start shopping"; cta.disabled = !items.length;
 }
-function renderAll() { renderCatalog(); renderCoupons(); renderStore(); renderSummary(); }
+/* ---- typed items waiting for a match from BJ's ---- */
+const IMG_RE = /^[0-9]{3,12}(__[A-Za-z0-9]+)?$/;
+function typedItems() { return [...catalog.entries()].filter(([, c]) => c.custom && !c.img && c.lookup !== "kept").map(([id, c]) => ({ id, ...c })); }
+function chooseMatch(item, m) {
+  if (!IMG_RE.test(String(m.img))) return;
+  const nid = "b" + String(m.img).split("__")[0], had = catalog.get(nid) || {};
+  const data = { name: String(m.name || item.name), size: String(m.size || ""), dept: DEPTS.includes(m.dept) ? m.dept : (item.dept || "Other"), price: num(m.price), off: String(m.off || ""), img: String(m.img) };
+  const ops = [{ op: "merge", kind: "catalog", id: nid, data: { ...data, times: num(had.times) } }];
+  const t = trip.get(item.id);
+  if (t) { ops.push({ op: "del", kind: "trip", id: item.id }); if (!trip.has(nid)) ops.push({ op: "set", kind: "trip", id: nid, data: { ...data, qty: num(t.qty) || 1, done: !!t.done, t: Date.now() } }); }
+  ops.push({ op: "del", kind: "catalog", id: item.id }); queue(ops);
+}
+function renderLookups() {
+  const box = $("lookups"); box.textContent = ""; const items = typedItems(); box.hidden = !items.length;
+  items.forEach(item => {
+    const card = el("div", "card look"); card.append(el("div", "lookTitle", "BJ\u2019s matches for \u201c" + item.name + "\u201d"));
+    const list = Array.isArray(item.sugg) ? item.sugg.filter(m => m && IMG_RE.test(String(m.img))) : [];
+    if (item.lookup === "ready" && list.length) {
+      const stack = el("div", "stack");
+      list.slice(0, 6).forEach(m => {
+        const row = el("div", "line"); row.append(picture(el("span", "thumb"), m));
+        const t = el("span", "txt"); t.append(el("div", "name", String(m.name || "")));
+        const bits = []; if (m.size) bits.push(String(m.size)); if (num(m.price)) bits.push(money(m.price));
+        const meta = el("div", "meta", bits.join(" \u00b7 ")); if (m.off) meta.append(el("span", "off", "  " + String(m.off))); t.append(meta);
+        const b = el("button", "mini", "Choose"); b.type = "button"; b.onclick = () => chooseMatch(item, m); row.append(t, b); stack.append(row);
+      });
+      card.append(stack);
+    } else if (item.lookup === "none") card.append(el("p", "muted", "No close match was found at BJ\u2019s."));
+    else card.append(el("p", "muted", "Looking this up at BJ\u2019s. Matches will appear here, usually within the hour."));
+    const keep = el("button", "ghost wide", "Keep it as typed"); keep.type = "button"; keep.onclick = () => queue([{ op: "patch", kind: "catalog", id: item.id, data: { lookup: "kept", sugg: [] } }]);
+    card.append(keep); box.append(card);
+  });
+}
+function renderAll() { renderLookups(); renderCatalog(); renderCoupons(); renderStore(); renderSummary(); }
 
 /* ---- navigation ---- */
 function show(v) {
@@ -238,7 +271,7 @@ $("addForm").addEventListener("submit", e => {
   const name = $("aName").value.trim(); if (!name) return;
   const dept = $("aDept").value, qty = Math.max(1, Math.min(99, Math.round(num($("aQty").value) || 1))), price = Math.max(0, num($("aPrice").value));
   const id = "x" + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-  queue([{ op: "set", kind: "catalog", id, data: { name, size: "", dept, price, times: 0, off: "", img: "", custom: true } },
+  queue([{ op: "set", kind: "catalog", id, data: { name, size: "", dept, price, times: 0, off: "", img: "", custom: true, lookup: "pending" } },
          { op: "set", kind: "trip", id, data: { name, size: "", dept, price, off: "", img: "", qty, done: false, t: Date.now() } }]);
   $("addForm").reset(); $("aDept").value = "Other"; $("addDlg").close();
 });
@@ -288,3 +321,13 @@ window.bjsSync = async (rows, asOf) => {
 
 /* Read-only view of the catalog for the refresh task: id, name, size and current coupon tag. */
 window.bjsCatalog = () => [...catalog.entries()].map(([id, c]) => ({ id, name: c.name, size: c.size || "", off: c.off || "" }));
+
+/* Typed-item lookups. bjsPending lists typed items that still need matches; bjsSuggest stores up to 6 matches
+   ({img, name, size, price, off, dept}) for one of them, or marks it as having no match when the list is empty. */
+window.bjsPending = () => typedItems().filter(i => i.lookup !== "ready" && i.lookup !== "none").map(i => ({ id: i.id, name: i.name }));
+window.bjsSuggest = async (id, list) => {
+  if (!catalog.has(id)) throw new Error("unknown item " + id);
+  const sugg = (list || []).filter(m => m && IMG_RE.test(String(m.img))).slice(0, 6).map(m => ({ img: String(m.img), name: String(m.name || "").slice(0, 120), size: String(m.size || "").slice(0, 40), price: num(m.price), off: String(m.off || "").slice(0, 40), dept: DEPTS.includes(m.dept) ? m.dept : "" }));
+  await rpc("list_apply", { p_key: key, p_ops: [{ op: "patch", kind: "catalog", id, data: { lookup: sugg.length ? "ready" : "none", sugg } }] });
+  await sync(); return sugg.length;
+};

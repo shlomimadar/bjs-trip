@@ -110,3 +110,8 @@ dialog h3{font-size:22px;font-weight:700;margin:0 0 12px;letter-spacing:-.01em}
 .mini{flex:none;border:0;background:var(--green);color:#fff;font-weight:700;border-radius:12px;padding:10px 16px;min-height:42px}
 .mini.ghostMini{background:var(--bg);color:var(--muted);border:1px solid var(--line);font-weight:600}
 .line .meta .off{font-weight:700}
+#lookups{margin-top:6px}
+.card.look{border-color:#b9d9c4;background:#fbfdfb;padding:14px}
+.lookTitle{font-weight:700;font-size:17px;margin-bottom:8px}
+.card.look .line{border-radius:14px}
+.card.look .meta .off{color:#8a5a00}
