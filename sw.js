@@ -1,5 +1,5 @@
 // Keeps the app shell and product photos available when signal drops in the store.
-const CACHE = "bjs-trips-v1";
+const CACHE = "bjs-trips-v2";
 const SHELL = ["./", "index.html", "app.css", "app.js", "config.js", "icon-180.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -12,7 +12,8 @@ self.addEventListener("fetch", e => {
   const sameOrigin = url.origin === location.origin;
   if (sameOrigin) {
     // Network first so updates arrive; cached copy when offline. The family code in the link is ignored for matching.
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return r; })
+    if (url.pathname.endsWith("version.json")) return; // always straight from the network
+    e.respondWith(fetch(req.url, { cache: "no-store" }).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return r; })
       .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match("index.html"))));
     return;
   }

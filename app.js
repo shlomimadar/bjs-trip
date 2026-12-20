@@ -331,3 +331,23 @@ window.bjsSuggest = async (id, list) => {
   await rpc("list_apply", { p_key: key, p_ops: [{ op: "patch", kind: "catalog", id, data: { lookup: sugg.length ? "ready" : "none", sugg } }] });
   await sync(); return sugg.length;
 };
+
+/* Self-update: the host and the phone can hold on to an old copy of the app. Compare with the published version
+   whenever the app is opened or brought back to the front, and load the new copy when there is one. */
+const APP_VERSION = 9;
+let lastVersionCheck = 0;
+async function checkVersion() {
+  if (!navigator.onLine || Date.now() - lastVersionCheck < 60000) return; lastVersionCheck = Date.now();
+  try {
+    const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }); if (!r.ok) return;
+    const v = Number((await r.json()).v);
+    if (!(v > APP_VERSION)) return;
+    let tried = ""; try { tried = sessionStorage.getItem("bjs.updated") || ""; } catch (e) {}
+    if (tried === String(v)) return; try { sessionStorage.setItem("bjs.updated", String(v)); } catch (e) {}
+    if (pending.length) return; // never reload over unsent changes
+    try { if (self.caches) { const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); } } catch (e) {}
+    location.replace(location.pathname + "?u=" + v + location.hash);
+  } catch (e) {}
+}
+checkVersion();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) checkVersion(); });
