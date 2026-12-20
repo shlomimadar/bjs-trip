@@ -45,8 +45,12 @@ h1{font-size:26px;font-weight:700;letter-spacing:-.02em;margin:0}
 .prod .name{font-weight:600;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
 .prod .meta{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .prod .price{font-weight:700;font-variant-numeric:tabular-nums}
-.badge{position:absolute;top:16px;left:16px;background:var(--green);color:#fff;font-size:12px;font-weight:700;border-radius:8px;padding:2px 7px}
-.badge.na{background:#fff;color:var(--warn);border:1px solid var(--line);left:auto;right:16px}
+.badge{position:absolute;top:0;left:0;right:0;background:#f6b21b;color:#3a2600;font-size:13px;font-weight:700;border-radius:19px 19px 0 0;padding:5px 10px;text-align:center;letter-spacing:.01em}
+.prod.deal{padding-top:38px;border-color:#f0c869}
+.prod .after{display:block;font-size:13px;font-weight:600;color:#8a5a00}
+.chips button.dealChip{border-color:#f0c869;color:#8a5a00;background:#fff6dd}
+.badge.na{background:#fff;color:var(--warn);border:1px solid var(--line);left:auto;right:16px;top:16px;border-radius:8px;padding:2px 7px;font-size:12px}
+.prod.deal .badge.na{top:46px}
 .spacer{flex:1}
 .step{display:flex;align-items:center;justify-content:space-between;gap:4px}
 .step button{flex:none;width:42px;height:42px;border-radius:13px;border:1px solid var(--line);background:var(--bg);font-size:22px;font-weight:600;line-height:1}

@@ -116,8 +116,9 @@ function picture(box, item) {
 function renderChips() {
   const box = $("chips"); box.textContent = "";
   const used = DEPTS.filter(d => [...catalog.values()].some(c => c.dept === d));
+  const nOff = [...catalog.values()].filter(c => c.off).length;
   ["All", "On this trip", "Has coupon", ...used].forEach(d => {
-    const b = el("button", null, d); b.type = "button"; b.setAttribute("aria-pressed", String(ui.dept === d));
+    const b = el("button", d === "Has coupon" ? "dealChip" : null, d === "Has coupon" && nOff ? "Has coupon (" + nOff + ")" : d); b.type = "button"; b.setAttribute("aria-pressed", String(ui.dept === d));
     b.onclick = () => { ui.dept = d; renderChips(); renderCatalog(); }; box.append(b);
   });
 }
@@ -143,13 +144,13 @@ function renderCatalog() {
     const qty = trip.has(r.id) ? num(trip.get(r.id).qty) : 0;
     const card = el("article", "prod" + (qty ? " sel" : ""));
     card.append(picture(el("div", "pic"), r));
-    if (r.off) card.append(el("span", "badge", r.off));
+    if (r.off) { card.classList.add("deal"); card.append(el("span", "badge", "Coupon " + r.off)); }
     if (r.unavail) card.append(el("span", "badge na", "Check stock"));
     card.append(el("div", "name", r.name));
     const bits = []; if (r.size) bits.push(r.size); if (num(r.times)) bits.push("bought " + r.times + "\u00d7");
     card.append(el("div", "meta", bits.join(" \u00b7 ")));
     card.append(el("div", "spacer"));
-    if (num(r.price)) card.append(el("div", "price", money(r.price) + (r.perlb ? "  (" + money(r.perlb) + "/lb)" : "")));
+    if (num(r.price)) { const pr = el("div", "price", money(r.price) + (r.perlb ? "  (" + money(r.perlb) + "/lb)" : "")); if (r.off && offValue(r.off) && !r.perlb) pr.append(el("span", "after", " " + money(Math.max(0, num(r.price) - offValue(r.off))) + " after coupon")); card.append(pr); }
     card.append(stepper(r.id, qty)); box.append(card);
   });
 }
