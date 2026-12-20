@@ -243,7 +243,7 @@ function renderLookups() {
       });
       card.append(stack);
     } else if (item.lookup === "none") card.append(el("p", "muted", "No close match was found at BJ\u2019s."));
-    else card.append(el("p", "muted", "Looking this up at BJ\u2019s. Matches will appear here, usually within the hour."));
+    else card.append(el("p", "muted", "Waiting for BJ\u2019s matches. They are added on Thursday and Saturday mornings. The item is on your list as typed in the meantime."));
     const keep = el("button", "ghost wide", "Keep it as typed"); keep.type = "button"; keep.onclick = () => queue([{ op: "patch", kind: "catalog", id: item.id, data: { lookup: "kept", sugg: [] } }]);
     card.append(keep); box.append(card);
   });
